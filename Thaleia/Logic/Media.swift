@@ -73,6 +73,70 @@ struct Media: Equatable, Loggable, Identifiable {
 }
 
 extension Media {
+    static func enumerate(at path: URL) -> AsyncStream<URL> {
+        AsyncStream<URL> { continuation in
+            Task {
+                guard path.startAccessingSecurityScopedResource() else {
+                    Media.logger
+                        .warning(
+                            "\(#file).\(#function) could not access the Media at path \(path.absoluteString)"
+                        )
+                    continuation.finish()
+                    return
+                }
+
+                defer {
+                    path.stopAccessingSecurityScopedResource()
+                }
+
+                let resourceKeys: Set<URLResourceKey> = [
+                    .contentTypeKey,
+                    .fileSizeKey,
+                    .isDirectoryKey,
+                    .isExecutableKey,
+                    .isReadableKey,
+                    .isWritableKey,
+                    .localizedNameKey,
+                ]
+
+                guard
+                    let directoryEnumerator = FileManager.default.enumerator(
+                        at: path,
+                        includingPropertiesForKeys: Array(resourceKeys),
+                        options: [.skipsHiddenFiles, .skipsPackageDescendants]
+                    )
+                else {
+                    Media.logger
+                        .warning(
+                            "\(#file).\(#function) Unable to create the directoryEnumerator"
+                        )
+                    continuation.finish()
+                    return
+                }
+
+                while case let fileURL as URL = directoryEnumerator.nextObject()
+                {
+                    guard
+                        let resourceValues = try? fileURL.resourceValues(
+                            forKeys: resourceKeys
+                        ), let isDirectory = resourceValues.isDirectory
+                    else {
+                        Media.logger
+                            .warning(
+                                "\(#file).\(#function) Unable to retreive resource values and determine if \(fileURL.path()) is a directory. Skipping file."
+                            )
+                        return
+                    }
+                    
+                    if !isDirectory {
+                        continuation.yield(fileURL)
+                    }
+                }
+            }
+        }
+
+    }
+
     static func create(from path: URL) -> [Media] {
 
         var mediaItems: [Media] = []

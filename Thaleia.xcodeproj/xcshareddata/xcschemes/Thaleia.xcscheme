@@ -36,6 +36,7 @@
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "5B091E8A2D98A46E00C913BB"
                BuildableName = "ThaleiaTests.xctest"
+               BlueprintName = "ThaleiaTests"
                ReferencedContainer = "container:Thaleia.xcodeproj">
             </BuildableReference>
          </TestableReference>

@@ -132,11 +132,28 @@ struct MediaDetailView: View {
                                                 systemImage: "aspectratio"
                                             )
                                         }
-                                        Label(
-                                            "MediaDetailView.Track.bitrate",
-                                            systemImage:
-                                                "circle.bottomrighthalf.pattern.checkered"
-                                        )
+                                        if let bitrate = track.bitrate {
+                                            Label(
+                                                ByteCountFormatter
+                                                    .string(
+                                                        from: .init(
+                                                            value: Double(
+                                                                bitrate
+                                                            ),
+                                                            unit: .bits
+                                                        ),
+                                                        countStyle: .file
+                                                    ),
+                                                systemImage: "circle.bottomrighthalf.pattern.checkered"
+                                            )
+                                        }
+                                            else {
+                                            Label(
+                                                "MediaDetailView.Track.bitrate",
+                                                systemImage:
+                                                    "circle.bottomrighthalf.pattern.checkered"
+                                            )
+                                        }
                                     }
                                 }
 

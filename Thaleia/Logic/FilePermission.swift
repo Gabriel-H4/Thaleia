@@ -52,19 +52,9 @@ enum FilePermission: Hashable, Identifiable, LabelRepresentable {
 
     var iconVariant: SymbolVariants {
         switch self {
-        case .readable(let value):
-            if value {
-                .none
-            } else {
-                .slash
-            }
-        case .writable(let value):
-            if value {
-                .none
-            } else {
-                .slash
-            }
-        case .executable(let value):
+        case .readable(let value),
+             .writable(let value),
+             .executable(let value):
             if value {
                 .none
             } else {

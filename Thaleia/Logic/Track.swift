@@ -14,7 +14,7 @@ struct Track: Identifiable {
     let underlyingAsset: AVAssetTrack
     let isEnabled: Bool
     let dimensions: CGSize?
-    //let bitrate: Int?
+    let bitrate: Float?
 
     var type: AVMediaType {
         self.underlyingAsset.mediaType
@@ -24,6 +24,7 @@ struct Track: Identifiable {
         self.underlyingAsset = track
         self.isEnabled = (try? await track.load(.isEnabled)) ?? false
         self.dimensions = (try? await track.load(.naturalSize))
+        self.bitrate = (try? await track.load(.estimatedDataRate))
     }
 
     static func create(from tracks: [AVAssetTrack]) async -> [Track] {

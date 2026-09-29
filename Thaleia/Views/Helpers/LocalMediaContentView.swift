@@ -49,7 +49,12 @@ struct LocalMediaContentView: View {
                 Button {
                     if let pathURL = localPath {
                         selectedMediaItem = nil
-                        discoveredMedia = Media.create(from: pathURL)
+                        Task {
+                            for await path in Media.enumerate(at: pathURL) {
+                                let newItem = Media(at: path)
+                                discoveredMedia.append(newItem)
+                            }
+                        }
                     }
                 } label: {
                     Label(
@@ -81,9 +86,10 @@ struct LocalMediaContentView: View {
                 if let firstPath = files.first {
                     localPath = firstPath
                     Task {
-                        discoveredMedia =
-                            Media
-                            .create(from: firstPath.standardizedFileURL)
+                        for await path in Media.enumerate(at: firstPath) {
+                            let newItem = Media(at: path)
+                            discoveredMedia.append(newItem)
+                        }
                     }
                 }
             case .failure(let failure):
