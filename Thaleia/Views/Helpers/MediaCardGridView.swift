@@ -9,18 +9,26 @@ import SwiftUI
 
 struct MediaCardGridView: View {
 
-    @Binding var media: [Media]
-    @Binding var selectedMediaItem: Media?
+    @Environment(DataModel.self) var dataModel
 
     var body: some View {
+        
+        @Bindable var model = dataModel
+        
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 120))]) {
-            ForEach(media) { mediaItem in
+            ForEach(model.discoveredMedia) { mediaItem in
                 MediaCard(media: mediaItem)
                     .onTapGesture {
-                        selectedMediaItem = mediaItem
+                        model.selectedMediaItem = mediaItem
                     }
             }
         }
         .padding()
     }
+}
+
+
+#Preview {
+    MediaCardGridView()
+        .environment(DataModel.mock)
 }

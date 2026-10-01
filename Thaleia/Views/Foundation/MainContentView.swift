@@ -9,14 +9,17 @@ import SwiftUI
 
 struct MainContentView: View {
 
-    @State private var selectedSidebarItem: SidebarItem =
-        SidebarCategory.main.items.first ?? SidebarItem.localAnalyze
+    @Environment(DataModel.self) var dataModel
+    
     @State private var selectedMediaItem: Media? = nil
 
     var body: some View {
+        
+        @Bindable var model = dataModel
+        
         NavigationSplitView {
             List(
-                selection: $selectedSidebarItem,
+                selection: $model.selectedSidebarItem,
             ) {
                 ForEach(SidebarCategory.allCases) { category in
                     Section(category.title) {
@@ -29,20 +32,18 @@ struct MainContentView: View {
                 }
             }
         } content: {
-            switch selectedSidebarItem {
+            switch model.selectedSidebarItem {
             case .localAnalyze:
-                LocalMediaContentView(
-                    selectedMediaItem: $selectedMediaItem
-                )
+                LocalMediaContentView()
             case .seerrIssues:
                 Text("Seerr Issues Text")
             case .seeerrRequests:
                 Text("Seerr Requests Text")
             }
         } detail: {
-            MediaDetailView(media: $selectedMediaItem)
+            MediaDetailView()
         }
-        .onChange(of: selectedSidebarItem) {
+        .onChange(of: model.selectedSidebarItem) {
             selectedMediaItem = nil
         }
     }
@@ -50,4 +51,5 @@ struct MainContentView: View {
 
 #Preview {
     MainContentView()
+        .environment(DataModel.mock)
 }

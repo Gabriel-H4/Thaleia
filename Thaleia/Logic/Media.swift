@@ -23,15 +23,36 @@ struct Media: Equatable, Loggable, Identifiable {
 
     let underlyingAsset: AVAsset
 
+    @MainActor
+    private init(
+        path filePath: URL = URL(filePath: "file://path/to/mock.file")!,
+        name localizedName: String = "Mock File",
+        type contentType: String = "mock/file",
+        size byteSize: Int = 0,
+        permissions filePermissions: [FilePermission] = FilePermission.create(
+            readable: false,
+            writable: false,
+            executable: false
+        )
+    ) {
+        self.id = UUID()
+        self.fileURL = filePath
+        self.fileLocalizedName = localizedName
+        self.fileContentType = contentType
+        self.fileByteSize = byteSize
+        self.filePermissions = filePermissions
+        self.underlyingAsset = AVURLAsset(url: filePath)
+    }
+
     init(at path: URL) {
+
+        defer {
+            path.stopAccessingSecurityScopedResource()
+        }
+
         self.id = UUID()
         self.fileURL = path
         self.underlyingAsset = AVURLAsset(url: path)
-
-        var fileLocalizedName: String? = nil
-        var fileContentType: String? = nil
-        var fileByteSize: Int? = nil
-        var filePermissions: [FilePermission] = FilePermission.create()
 
         let resourceKeys: Set<URLResourceKey> = [
             .contentTypeKey,
@@ -43,32 +64,38 @@ struct Media: Equatable, Loggable, Identifiable {
             .localizedNameKey,
         ]
 
-        if let resourceValues = try? path.resourceValues(forKeys: resourceKeys),
-            let isDirectory = resourceValues.isDirectory
-        {
-            if !isDirectory {
-                fileLocalizedName = resourceValues.localizedName
-                fileContentType =
-                    resourceValues.contentType?.localizedDescription
-                    ?? resourceValues.contentType?.identifier
-                fileByteSize = resourceValues.fileSize
-                filePermissions.removeAll()
-                filePermissions =
-                    FilePermission
-                    .create(
-                        readable: resourceValues.isReadable ?? false,
-                        writable: resourceValues.isWritable ?? false,
-                        executable: resourceValues.isExecutable ?? false
-                    )
-            }
+        guard
+            let resourceValues = try? path.resourceValues(
+                forKeys: resourceKeys
+            ), let isDirectory = resourceValues.isDirectory
+        else {
+            self.fileLocalizedName = nil
+            self.fileContentType = nil
+            self.fileByteSize = nil
+            self.filePermissions = []
+            return
         }
 
-        self.fileLocalizedName = fileLocalizedName
-        self.fileContentType = fileContentType
-        self.fileByteSize = fileByteSize
-        self.filePermissions = filePermissions
+        guard !isDirectory else {
+            self.fileLocalizedName = nil
+            self.fileContentType = nil
+            self.fileByteSize = nil
+            self.filePermissions = []
+            return
+        }
 
-        path.stopAccessingSecurityScopedResource()
+        self.fileLocalizedName = resourceValues.localizedName
+        self.fileContentType =
+            resourceValues.contentType?.localizedDescription
+            ?? resourceValues.contentType?.identifier
+        self.fileByteSize = resourceValues.fileSize
+        self.filePermissions =
+            FilePermission
+            .create(
+                readable: resourceValues.isReadable ?? false,
+                writable: resourceValues.isWritable ?? false,
+                executable: resourceValues.isExecutable ?? false
+            )
     }
 }
 
@@ -127,7 +154,7 @@ extension Media {
                             )
                         return
                     }
-                    
+
                     if !isDirectory {
                         continuation.yield(fileURL)
                     }
@@ -190,4 +217,7 @@ extension Media {
         return mediaItems
 
     }
+    
+    @MainActor
+    static let mock = Media()
 }

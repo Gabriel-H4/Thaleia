@@ -9,22 +9,18 @@ import SwiftUI
 
 struct LocalMediaContentView: View {
 
-    @Binding var selectedMediaItem: Media?
-
-    @State private var isShowingFilePicker: Bool = false
-    @State private var localPath: URL? = nil
-    @State private var discoveredMedia: [Media] = []
+    @Environment(DataModel.self) var dataModel
 
     var body: some View {
+        
+        @Bindable var model = dataModel
+        
         ScrollView {
-            if localPath != nil {
-                MediaCardGridView(
-                    media: $discoveredMedia,
-                    selectedMediaItem: $selectedMediaItem
-                )
+            if model.selectedDirectory != nil {
+                MediaCardGridView()
             } else {
                 Button("LocalMediaContentView.filePickerButton.title") {
-                    self.isShowingFilePicker = true
+                    model.isShowingFilePicker = true
                 }
                 .padding()
             }
@@ -32,12 +28,12 @@ struct LocalMediaContentView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
-                    if let pathURL = localPath {
-                        pathURL.stopAccessingSecurityScopedResource()
-                        selectedMediaItem = nil
-                        discoveredMedia = []
+                    if let path = model.selectedDirectory {
+                        path.stopAccessingSecurityScopedResource()
+                        model.selectedMediaItem = nil
+                        model.discoveredMedia = []
                     }
-                    self.isShowingFilePicker = true
+                    model.isShowingFilePicker = true
                 } label: {
                     Label(
                         "LocalMediaContentView.filePickerButton.title",
@@ -47,12 +43,12 @@ struct LocalMediaContentView: View {
             }
             ToolbarItem(placement: .secondaryAction) {
                 Button {
-                    if let pathURL = localPath {
-                        selectedMediaItem = nil
+                    if let path = model.selectedDirectory {
+                        model.selectedMediaItem = nil
                         Task {
-                            for await path in Media.enumerate(at: pathURL) {
-                                let newItem = Media(at: path)
-                                discoveredMedia.append(newItem)
+                            for await itemPath in Media.enumerate(at: path) {
+                                let newItem = Media(at: itemPath)
+                                model.discoveredMedia.append(newItem)
                             }
                         }
                     }
@@ -62,7 +58,7 @@ struct LocalMediaContentView: View {
                         systemImage: "arrow.clockwise"
                     )
                 }
-                .disabled(localPath == nil)
+                .disabled(model.selectedDirectory == nil)
             }
             ToolbarItem(placement: .secondaryAction) {
                 Button {
@@ -73,22 +69,22 @@ struct LocalMediaContentView: View {
                         systemImage: "line.3.horizontal.decrease.circle"
                     )
                 }
-                .disabled(localPath == nil)
+                .disabled(model.selectedDirectory == nil)
             }
         }
         .fileImporter(
-            isPresented: $isShowingFilePicker,
+            isPresented: $model.isShowingFilePicker,
             allowedContentTypes: [.directory, .folder],
             allowsMultipleSelection: false
         ) { result in
             switch result {
             case .success(let files):
                 if let firstPath = files.first {
-                    localPath = firstPath
+                    model.selectedDirectory = firstPath
                     Task {
                         for await path in Media.enumerate(at: firstPath) {
                             let newItem = Media(at: path)
-                            discoveredMedia.append(newItem)
+                            model.discoveredMedia.append(newItem)
                         }
                     }
                 }
@@ -101,7 +97,7 @@ struct LocalMediaContentView: View {
             print("LocalMediaContentView.FileImporter - User Cancelled.")
         }
         .onDisappear {
-            if let path = localPath {
+            if let path = model.selectedDirectory {
                 path.stopAccessingSecurityScopedResource()
             }
         }
@@ -109,7 +105,6 @@ struct LocalMediaContentView: View {
 }
 
 #Preview {
-    LocalMediaContentView(
-        selectedMediaItem: Binding.constant(nil)
-    )
+    LocalMediaContentView()
+        .environment(DataModel.mock)
 }

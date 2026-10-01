@@ -9,13 +9,13 @@ import AVFoundation
 import SwiftUI
 
 struct MediaDetailView: View {
-
-    @Binding var media: Media?
+    
+    @Environment(DataModel.self) var dataModel
 
     @State private var tracks: [Track] = []
 
     private var status: String {
-        if let media = media {
+        if let media = dataModel.selectedMediaItem {
             switch media.underlyingAsset.status(of: .tracks) {
             case .loading:
                 return String(localized: "MediaDetailView.status.loading")
@@ -31,7 +31,10 @@ struct MediaDetailView: View {
     }
 
     var body: some View {
-        if let media = media {
+        
+        @Bindable var model = dataModel
+        
+        if let media = model.selectedMediaItem {
             List {
                 Text(
                     media.fileLocalizedName
@@ -194,7 +197,7 @@ struct MediaDetailView: View {
     }
 
     private func refreshTracks() {
-        if let media = self.media {
+        if let media = dataModel.selectedMediaItem {
             self.tracks = []
             Task {
                 if let tracks = try? (await media.underlyingAsset.load(.tracks))
@@ -209,8 +212,6 @@ struct MediaDetailView: View {
 }
 
 #Preview {
-    let media = Media(
-        at: URL(string: "file:///Users/demo/file/100.mp4")!,
-    )
-    MediaDetailView(media: Binding.constant(media))
+    MediaDetailView()
+        .environment(DataModel.mock)
 }

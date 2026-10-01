@@ -31,9 +31,6 @@ struct MediaCard: View {
 }
 
 #Preview {
-    let media = Media(
-        at: URL(string: "file:///Users/demo/file/100.mp4")!,
-    )
-    MediaCard(media: media)
+    MediaCard(media: Media.mock)
         .containerShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
 }
